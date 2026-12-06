@@ -44,7 +44,7 @@ const LEARNING_RESOURCES = [
   },
 ];
 
-const JOB_ID_PATTERN = /^[a-f0-9]{32}$/i;
+const JOB_ID_PATTERN = /^(?:[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
 
 function VideoPreview({ active, initialJobId }) {
   const videoRef = useRef(null);
@@ -62,6 +62,7 @@ function VideoPreview({ active, initialJobId }) {
   const selectedTab = parentVideo?.tabs.find((tab) => tab.jobId === tabJobId);
   const selectedJobId = selectedTab?.jobId || parentJobId;
   const validJobId = JOB_ID_PATTERN.test(selectedJobId);
+  const isHyperframes = (selectedTab?.provider || parentVideo?.provider) === "hyperframes";
 
   useEffect(() => {
     if (!active && videoRef.current) {
@@ -89,7 +90,8 @@ function VideoPreview({ active, initialJobId }) {
       );
 
       if (!response.ok) {
-        throw new Error(`Could not load video preview (HTTP ${response.status}).`);
+        const detail = await response.json().catch(() => ({}));
+        throw new Error(detail.error || `Could not load video preview (HTTP ${response.status}).`);
       }
 
       const data = await response.json();
@@ -127,6 +129,7 @@ function VideoPreview({ active, initialJobId }) {
           select
           label="Video job ID (parent)"
           size="small"
+          disabled={isLoading}
           value={parentJobId}
           onChange={(event) => {
             setParentJobId(event.target.value);
@@ -151,7 +154,7 @@ function VideoPreview({ active, initialJobId }) {
             setTabJobId(event.target.value);
             clearPlayback();
           }}
-          disabled={!parentVideo?.tabs.length}
+          disabled={isLoading || !parentVideo?.tabs.length}
           helperText={parentVideo?.tabs.length ? "Choose a tab, or play the parent video." : "No tab videos for this parent."}
           sx={{ width: { xs: "100%", md: 380 } }}
         >
@@ -178,7 +181,7 @@ function VideoPreview({ active, initialJobId }) {
       </Typography>
 
       <Alert severity="info" sx={{ mt: 2 }}>
-        No separate preview password is needed. The editor key stays in an
+        No separate preview password is needed. The editor key and renderer token stay in an
         OpenShift Secret. Only jobs approved by the server are available for
         preview; configure authenticated access before member-specific rollout.
       </Alert>
@@ -195,11 +198,11 @@ function VideoPreview({ active, initialJobId }) {
             preload="metadata"
             playsInline
             src={playbackUrl}
-            onError={() => setError("Video playback failed. The URL may have expired.")}
+            onError={() => setError(isHyperframes ? "Video playback failed. Check that the render job is complete and the renderer token is configured." : "Video playback failed. The URL may have expired.")}
             sx={{ display: "block", width: "100%", maxHeight: 520, bgcolor: "black", borderRadius: 1 }}
           />
           <Typography color="text.secondary" variant="caption" display="block" mt={1}>
-            Signed URLs expire automatically. Click Preview again to load a fresh URL.
+            {isHyperframes ? "Hyperframes MP4 is streamed through the admin server." : "Signed URLs expire automatically. Click Preview again to load a fresh URL."}
           </Typography>
         </Box>
       )}

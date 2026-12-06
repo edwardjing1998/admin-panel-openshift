@@ -128,10 +128,11 @@ jobs:
           echo "OpenShift client and server versions:"
           oc version
 
-      - name: Synchronize video editor key to OpenShift
+      - name: Synchronize video API credentials to OpenShift
         shell: bash
         env:
           VIDEO_EDITOR_KEY: ${{ secrets.EDITOR_API_KEY }}
+          RENDER_API_TOKEN: ${{ secrets.RENDER_API_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -140,16 +141,40 @@ jobs:
             exit 1
           fi
 
-          # Pipe the key through stdin rather than including it in command arguments.
-          printf '%s' "$VIDEO_EDITOR_KEY" |
-            oc create secret generic admin-video-preview-secrets \
-              --from-file=editor-api-key=/dev/stdin \
-              --dry-run=client \
-              -o yaml |
+          if [ -z "${RENDER_API_TOKEN:-}" ]; then
+            echo "Missing GitHub Actions secret: RENDER_API_TOKEN"
+            exit 1
+          fi
+
+          echo "::add-mask::$VIDEO_EDITOR_KEY"
+          echo "::add-mask::$RENDER_API_TOKEN"
+
+          # Create temporary files with restricted permissions.
+          umask 077
+
+          SECRET_DIR="$(mktemp -d)"
+
+          # Always remove temporary credential files.
+          trap 'rm -rf "$SECRET_DIR"' EXIT
+
+          printf '%s' "$VIDEO_EDITOR_KEY" \
+            > "$SECRET_DIR/editor-api-key"
+
+          printf '%s' "$RENDER_API_TOKEN" \
+            > "$SECRET_DIR/render-api-token"
+
+          # Synchronize both credentials into the same OpenShift Secret.
+          oc create secret generic admin-video-preview-secrets \
+            --from-file=editor-api-key="$SECRET_DIR/editor-api-key" \
+            --from-file=render-api-token="$SECRET_DIR/render-api-token" \
+            --dry-run=client \
+            -o yaml | \
             oc apply -f -
 
           oc get secret admin-video-preview-secrets \
             -o jsonpath='{.metadata.name}{" created or updated"}{"\n"}'
+
+          echo "Video API credentials synchronized successfully."
 
       - name: Apply OpenShift build resources
         shell: bash
@@ -176,16 +201,16 @@ jobs:
 
           echo "Recent OpenShift builds:"
           oc get builds \
-            --sort-by=.metadata.creationTimestamp |
-          tail -n 10
+            --sort-by=.metadata.creationTimestamp | \
+            tail -n 10
 
       - name: Apply OpenShift runtime resources
         shell: bash
         run: |
           set -euo pipefail
 
-          envsubst < openshift/deployment.yml |
-          oc apply -f -
+          envsubst < openshift/deployment.yml | \
+            oc apply -f -
 
           oc apply -f openshift/service.yml
           oc apply -f openshift/route.yml
@@ -263,8 +288,8 @@ jobs:
 
           echo "Recent builds:"
           oc get builds \
-            --sort-by=.metadata.creationTimestamp |
-          tail -n 10 || true
+            --sort-by=.metadata.creationTimestamp |\
+            tail -n 10 || true
 
           echo "Pods:"
           oc get pods \
@@ -277,8 +302,8 @@ jobs:
 
           echo "Recent events:"
           oc get events \
-            --sort-by=.lastTimestamp |
-          tail -n 50 || true
+            --sort-by=.lastTimestamp |\
+            tail -n 50 || true
 
           echo "Application logs:"
           oc logs \

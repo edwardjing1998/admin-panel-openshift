@@ -1,4 +1,3 @@
-
 {
   "parents": [
     {
@@ -31,6 +30,12 @@
           "jobId": "9a39915d07b54a20bc21168f0041cc5a"
         }
       ]
+    },
+    {
+      "jobId": "5d3d1033-5bbb-40bd-8da2-f372f393f809",
+      "label": "Databricks — Delta Table",
+      "provider": "hyperframes",
+      "tabs": []
     }
   ]
 }
