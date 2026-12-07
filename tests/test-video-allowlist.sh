@@ -25,7 +25,7 @@ async function check(path,expected) {
   await check('/api/team/videos/invalid/playback-url',404);
   await check('/missing',404);
   await check('/api/team/videos/ffffffff-ffff-ffff-ffff-ffffffffffff/stream',404);
-  await check('/api/team/videos/5d3d1033-5bbb-40bd-8da2-f372f393f809/playback-url',200);
+  await check('/api/team/videos/595d73d0-1853-41e1-a4f0-1789b550a973/playback-url',200);
   await check('/api/team/videos/00482c76df644395953df276b491a99c/stream',404);
   // All five configured jobs must be approved and forwarded upstream,
   // rather than rejected locally as unrecognized (404).
