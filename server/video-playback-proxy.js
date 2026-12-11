@@ -3,6 +3,7 @@
 // Server-only bridge. Never expose EDITOR_API_KEY to the browser.
 // Pilot allows ONLY explicitly approved video job IDs. This route is not
 // user-authenticated: protect it with SSO before enabling member-specific videos.
+const { handleMathStudio } = require("./math-studio");
 const http = require("node:http");
 const https = require("node:https");
 const fs = require("node:fs");
@@ -175,6 +176,9 @@ if (!process.env.EDITOR_API_KEY || APPROVED_VIDEO_JOBS.size === 0) {
 }
 
 http.createServer(async (req, res) => {
+  if ((req.url || "").startsWith("/api/math-studio/")) {
+    return handleMathStudio(req, res, VIDEO_API_BASE);
+  }
   if (req.method !== "GET") {
     respond(res, 405, {error: "Method not allowed"});
     return;

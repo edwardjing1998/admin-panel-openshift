@@ -10,6 +10,7 @@ import ReceiptOutlinedIcon from "@mui/icons-material/ReceiptOutlined";
 import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import HelpOutlineOutlinedIcon from "@mui/icons-material/HelpOutlineOutlined";
+import VideoLibraryOutlinedIcon from "@mui/icons-material/VideoLibraryOutlined";
 import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import BarChartOutlinedIcon from "@mui/icons-material/BarChartOutlined";
 import PieChartOutlineOutlinedIcon from "@mui/icons-material/PieChartOutlineOutlined";
@@ -176,6 +177,7 @@ function Sidebar() {
               <Typography variant="h6" color={colors.grey[300]} sx={{ m: "15px 0px 5px 20px" }}>
                 Administration & Tools
               </Typography>
+              <Item title="Mathematics Video Studio" to="/math-video-studio" icon={<VideoLibraryOutlinedIcon />} selected={selected} />
               <Item title="Manage Team" to="/team" icon={<PeopleOutlinedIcon />} selected={selected} />
               <Item title="Contacts Information" to="/contact" icon={<ContactsOutlinedIcon />} selected={selected} />
               <Item title="Invoices Balances" to="/invoices" icon={<ReceiptOutlinedIcon />} selected={selected} />
